@@ -1,11 +1,22 @@
-# Capa base de nuestra imagen
-FROM nginx:1.31.10
+# Imagen base: última versión de Ubuntu
+FROM ubuntu:latest
 
-# Capa de instalación de dependencias
-RUN apt-get update && apt-get install -y git && \
-    apt-get clean && rm -rf /var/lib/apt/lists/*
+# Evitar solicitudes interactivas durante la instalación de paquetes
+ENV DEBIAN_FRONTEND=noninteractive
 
-# Capa de copia de archivos de la aplicación web
-RUN git clone https://github.com/josejuansanchez/2048.git && mv 2048/* /usr/share/nginx/html
+# Instalación de Nginx, Git y certificados CA para clonar por HTTPS
+RUN apt-get update && \
+    apt-get install -y --no-install-recommends nginx git ca-certificates && \
+    apt-get clean && \
+    rm -rf /var/lib/apt/lists/*
 
+# Clonar el repositorio de la aplicación web estática 2048 en /var/www/html/
+RUN rm -rf /var/www/html && \
+    git clone https://github.com/josejuansanchez/2048.git /var/www/html && \
+    rm -rf /var/www/html/.git
+
+# Puerto expuesto por Nginx
+EXPOSE 80
+
+# Comando de inicio del contenedor
 CMD ["nginx", "-g", "daemon off;"]
