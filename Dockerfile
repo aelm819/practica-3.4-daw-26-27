@@ -1,8 +1,6 @@
 # Imagen base: última versión de Ubuntu
 FROM ubuntu:latest
 
-# Evitar solicitudes interactivas durante la instalación de paquetes
-ENV DEBIAN_FRONTEND=noninteractive
 
 # Instalación de Nginx y Git
 RUN apt-get update && \
