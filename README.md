@@ -19,6 +19,13 @@ practica-3.4-daw-26-27/
 ├── .github/
 │   └── workflows/
 │       └── publish-to-docker-hub.yml
+├── images/
+│   ├── 01-docker-build.jpg
+│   ├── 02-docker-login-push.jpg
+│   ├── 03-dockerhub-tags.jpg
+│   ├── 04-github-secrets.png
+│   ├── 05-github-actions.png
+│   └── 06-web-2048.png
 ├── Dockerfile
 ├── compose.yaml
 └── README.md
@@ -28,13 +35,13 @@ practica-3.4-daw-26-27/
 
 ## 3. Creación del archivo `Dockerfile`
 
-Se ha creado el archivo `Dockerfile` cumpliendo todos los requisitos indicados:
+En primer lugar se crea el archivo `Dockerfile` en la raíz del repositorio cumpliendo todos los requisitos de la práctica:
 
-1. **Imagen base:** última versión de Ubuntu (`ubuntu:latest`).
-2. **Instalación de software:** se instalan `nginx` y `git` para poder clonar el repositorio de GitHub y servir la aplicación web. Se limpia la caché de `apt` para reducir el tamaño final de la imagen.
-3. **Clonado de la aplicación web estática:** se elimina el contenido inicial de `/var/www/html` (directorio raíz por defecto de Nginx en Ubuntu) y se clona el repositorio `https://github.com/josejuansanchez/2048.git` directamente en `/var/www/html`, eliminando después el directorio `.git` para no exponer metadatos del repositorio.
-4. **Puerto expuesto:** puerto `80`.
-5. **Comando de arranque:** `CMD ["nginx", "-g", "daemon off;"]` para mantener Nginx en primer plano dentro del contenedor.
+1. **Imagen base (`FROM ubuntu:latest`):** se utiliza la última versión de Ubuntu como imagen base.
+2. **Instalación de dependencias (`RUN apt-get ...`):** se actualiza el índice de paquetes, se instalan `nginx` (servidor web) y `git` (necesario para clonar el repositorio con la web estática), y se limpia la caché de `apt` para reducir el tamaño de la imagen.
+3. **Clonado de la aplicación web estática:** se elimina el contenido por defecto de `/var/www/html` (directorio raíz que utiliza Nginx por defecto en Ubuntu), se clona el repositorio `https://github.com/josejuansanchez/2048.git` en `/var/www/html` y se elimina la carpeta `.git` para no exponer metadatos innecesarios.
+4. **Exposición del puerto (`EXPOSE 80`):** indica que el servicio Nginx escuchará en el puerto `80`.
+5. **Comando de arranque (`CMD ["nginx", "-g", "daemon off;"]`):** inicia Nginx en primer plano para que el contenedor permanezca en ejecución.
 
 Contenido de `Dockerfile`:
 
@@ -42,8 +49,6 @@ Contenido de `Dockerfile`:
 # Imagen base: última versión de Ubuntu
 FROM ubuntu:latest
 
-# Evitar solicitudes interactivas durante la instalación de paquetes
-ENV DEBIAN_FRONTEND=noninteractive
 
 # Instalación de Nginx y Git
 RUN apt-get update && \
@@ -69,15 +74,17 @@ CMD ["nginx", "-g", "daemon off;"]
 
 ### 4.1. Construcción de la imagen
 
-Desde el directorio del proyecto, se construye la imagen con el nombre `2048`:
+Desde el directorio del proyecto, se construye la imagen Docker a partir del `Dockerfile` con el nombre `2048`:
 
 ```bash
 docker build -t 2048 .
 ```
 
+![Construcción de la imagen con docker build](images/01-docker-build.jpg)
+
 ### 4.2. Etiquetado para Docker Hub
 
-Para poder publicar la imagen en Docker Hub bajo el usuario `aelm819`, se añaden las etiquetas `1.0` y `latest`:
+Para poder publicar la imagen en Docker Hub bajo el usuario `aelm819`, se le asignan las etiquetas `1.0` y `latest`:
 
 ```bash
 docker tag 2048 aelm819/2048:1.0
@@ -86,11 +93,11 @@ docker tag 2048 aelm819/2048:latest
 
 ### 4.3. Comprobación de las imágenes generadas
 
+Con `docker images` se verifica que la imagen se ha creado y etiquetado correctamente:
+
 ```bash
 docker images
 ```
-
-Salida obtenida (filtrada para `2048`):
 
 ```text
 IMAGE                 ID             DISK USAGE   CONTENT SIZE
@@ -103,34 +110,30 @@ aelm819/2048:latest   f0e4774804c8   312MB        77.7MB
 
 ## 5. Publicación de la imagen en Docker Hub
 
-En primer lugar se inicia sesión en Docker Hub (utilizando el nombre de usuario y un *Personal Access Token* creado desde **Account Settings → Security**):
+En primer lugar se inicia sesión en Docker Hub indicando el usuario (`aelm819`) y utilizando un *Personal Access Token* (PAT) generado desde la sección **Account Settings → Security** de Docker Hub:
 
 ```bash
-docker login
+docker login -u aelm819
 ```
 
-A continuación se publican ambas etiquetas en Docker Hub:
+Una vez iniciada la sesión (`Login Succeeded`), se publican ambas etiquetas en Docker Hub mediante `docker push`:
 
 ```bash
 docker push aelm819/2048:1.0
 docker push aelm819/2048:latest
 ```
 
-Salida resumida de la publicación:
+![Inicio de sesión y publicación en Docker Hub](images/02-docker-login-push.jpg)
 
-```text
-The push refers to repository [docker.io/aelm819/2048]
-1.0: digest: sha256:f0e4774804c8918619abccd497a79e140c8f2666ed5d65f43ea7e5daa0084a2c size: 856
-latest: digest: sha256:f0e4774804c8918619abccd497a79e140c8f2666ed5d65f43ea7e5daa0084a2c size: 856
-```
+Finalmente, se comprueba en la interfaz web de Docker Hub (https://hub.docker.com/r/aelm819/2048) que el repositorio público contiene las dos etiquetas (`1.0` y `latest`):
 
-La imagen queda disponible públicamente en https://hub.docker.com/r/aelm819/2048.
+![Repositorio y etiquetas en Docker Hub](images/03-dockerhub-tags.jpg)
 
 ---
 
 ## 6. Publicación automática en Docker Hub con GitHub Actions
 
-Para automatizar la construcción y publicación de la imagen cada vez que se realiza un `push` a la rama `main`, se crea una etiqueta semántica (`v*.*.*`) o se lanza manualmente (`workflow_dispatch`), se ha configurado el workflow `.github/workflows/publish-to-docker-hub.yml`:
+Para automatizar la construcción y publicación de la imagen cada vez que se realiza un `push` a la rama `main`, se crea una etiqueta semántica (`v*.*.*`) o se ejecuta manualmente (`workflow_dispatch`), se ha creado el flujo de trabajo `.github/workflows/publish-to-docker-hub.yml`:
 
 ```yaml
 name: Publish image to Docker Hub
@@ -185,22 +188,30 @@ jobs:
           cache-to: type=gha,mode=max
 ```
 
-### Configuración de *Secrets* en GitHub
+### 6.1. Configuración de *Secrets* en GitHub
 
-Para que el flujo de trabajo pueda autenticarse contra Docker Hub, es necesario definir los siguientes secretos en el repositorio de GitHub (**Settings → Secrets and variables → Actions → New repository secret**):
+Para permitir que GitHub Actions se autentique de forma segura contra Docker Hub sin exponer credenciales en el código, se han añadido dos *Repository secrets* en **Settings → Secrets and variables → Actions**:
 
 | Secret | Descripción |
 | :--- | :--- |
 | `DOCKERHUB_USERNAME` | Nombre de usuario en Docker Hub (`aelm819`). |
 | `DOCKERHUB_TOKEN` | Token de acceso generado en la sección **Security** de Docker Hub con permisos de lectura y escritura. |
 
+![Configuración de secrets en GitHub Actions](images/04-github-secrets.png)
+
+### 6.2. Verificación del workflow
+
+Al realizar un `push` sobre la rama `main`, GitHub Actions ejecuta automáticamente el job `build`, construye la imagen con Buildx y la publica en `docker.io/aelm819/2048:latest` completándose correctamente:
+
+![Ejecución exitosa del workflow en GitHub Actions](images/05-github-actions.png)
+
 ---
 
 ## 7. Despliegue de la aplicación web en AWS EC2 con Docker Compose
 
-### 7.1. Entorno de despliegue
+### 7.1. Preparación de la instancia Amazon EC2
 
-El despliegue se ha realizado en una instancia **Amazon EC2** con Ubuntu, con el puerto `80` (HTTP) permitido en el grupo de seguridad y con las siguientes versiones instaladas:
+El despliegue se realiza sobre una máquina virtual **Amazon EC2** con Ubuntu, con el puerto `80` (HTTP) abierto en las reglas de entrada del grupo de seguridad y con Docker y Docker Compose instalados:
 
 - **Docker:** `29.9.3`
 - **Docker Compose:** `v5.7.1`
@@ -208,11 +219,11 @@ El despliegue se ha realizado en una instancia **Amazon EC2** con Ubuntu, con el
 
 ### 7.2. Archivo `compose.yaml`
 
-Se ha creado el archivo `compose.yaml` cumpliendo los requisitos establecidos:
+Se crea el archivo `compose.yaml` cumpliendo los requisitos del enunciado:
 
-- Utiliza directamente la imagen publicada en Docker Hub con etiqueta explícita (`aelm819/2048:1.0`), sin utilizar `build`.
+- Utiliza directamente la imagen publicada en Docker Hub con etiqueta explícita (`aelm819/2048:1.0`), sin emplear la directiva `build`.
 - Mapea el puerto `80` del contenedor con el puerto `80` de la máquina virtual (`80:80`).
-- Define la política de reinicio `restart: always` para asegurar la disponibilidad ante detenciones inesperadas.
+- Configura la política de reinicio `restart: always` para que el contenedor se reinicie automáticamente ante cualquier detención inesperada.
 
 ```yaml
 services:
@@ -225,7 +236,7 @@ services:
 
 ### 7.3. Puesta en marcha
 
-Desde el directorio donde se encuentra `compose.yaml`, se descarga la imagen desde Docker Hub y se inicia el servicio en segundo plano:
+En el directorio donde se encuentra `compose.yaml`, se descarga la imagen desde Docker Hub y se levanta el contenedor en segundo plano:
 
 ```bash
 docker compose pull
@@ -238,26 +249,24 @@ docker compose up -d
 
 ### 8.1. Estado del contenedor
 
+Se comprueba que el contenedor está en ejecución y escuchando en el puerto `80`:
+
 ```bash
 docker compose ps
 ```
-
-Salida obtenida:
 
 ```text
 NAME                          IMAGE              COMMAND                  SERVICE   CREATED         STATUS         PORTS
 practica-34-daw-26-27-web-1   aelm819/2048:1.0   "nginx -g 'daemon of…"   web       3 seconds ago   Up 2 seconds   0.0.0.0:80->80/tcp, [::]:80->80/tcp
 ```
 
-### 8.2. Comprobación del servicio HTTP
+### 8.2. Comprobación del servicio HTTP y acceso desde navegador
 
 Se verifica la respuesta HTTP desde la dirección IP pública de la instancia EC2:
 
 ```bash
 curl -I http://184.195.65.11
 ```
-
-Respuesta recibida:
 
 ```http
 HTTP/1.1 200 OK
@@ -271,7 +280,9 @@ ETag: "6b1bf09f-f94"
 Accept-Ranges: bytes
 ```
 
-Y accediendo desde un navegador web a `http://184.195.65.11` se carga correctamente la aplicación web estática del juego **2048** (`<title>2048</title>`).
+Por último, al acceder desde un navegador web a `http://184.195.65.11`, se comprueba que la aplicación web estática **2048** carga y funciona correctamente:
+
+![Aplicación web 2048 desplegada en AWS EC2](images/06-web-2048.png)
 
 ---
 
