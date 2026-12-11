@@ -4,9 +4,9 @@ FROM ubuntu:latest
 # Evitar solicitudes interactivas durante la instalación de paquetes
 ENV DEBIAN_FRONTEND=noninteractive
 
-# Instalación de Nginx, Git y certificados CA para clonar por HTTPS
+# Instalación de Nginx y Git
 RUN apt-get update && \
-    apt-get install -y --no-install-recommends nginx git ca-certificates && \
+    apt-get install -y nginx git && \
     apt-get clean && \
     rm -rf /var/lib/apt/lists/*
 

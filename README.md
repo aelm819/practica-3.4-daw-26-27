@@ -1,8 +1,7 @@
 # «Dockerizar» una web estática y publicarla en Docker Hub
 
 - **Módulo:** Implantación de Aplicaciones Web (Curso 2026/2027)
-- **Repositorio de GitHub:** https://github.com/aelm819/practica-3.4-daw-26-27
-- **Imagen en Docker Hub:** https://hub.docker.com/r/aelm819/nginx-2048
+- **Imagen en Docker Hub:** https://hub.docker.com/r/aelm819/2048
 - **URL de despliegue (AWS EC2):** http://184.195.65.11
 
 ---
@@ -32,7 +31,7 @@ practica-3.4-daw-26-27/
 Se ha creado el archivo `Dockerfile` cumpliendo todos los requisitos indicados:
 
 1. **Imagen base:** última versión de Ubuntu (`ubuntu:latest`).
-2. **Instalación de software:** se instalan `nginx`, `git` y `ca-certificates` para poder clonar el repositorio de GitHub por HTTPS y servir la aplicación web. Se limpia la caché de `apt` para reducir el tamaño final de la imagen.
+2. **Instalación de software:** se instalan `nginx` y `git` para poder clonar el repositorio de GitHub y servir la aplicación web. Se limpia la caché de `apt` para reducir el tamaño final de la imagen.
 3. **Clonado de la aplicación web estática:** se elimina el contenido inicial de `/var/www/html` (directorio raíz por defecto de Nginx en Ubuntu) y se clona el repositorio `https://github.com/josejuansanchez/2048.git` directamente en `/var/www/html`, eliminando después el directorio `.git` para no exponer metadatos del repositorio.
 4. **Puerto expuesto:** puerto `80`.
 5. **Comando de arranque:** `CMD ["nginx", "-g", "daemon off;"]` para mantener Nginx en primer plano dentro del contenedor.
@@ -46,9 +45,9 @@ FROM ubuntu:latest
 # Evitar solicitudes interactivas durante la instalación de paquetes
 ENV DEBIAN_FRONTEND=noninteractive
 
-# Instalación de Nginx, Git y certificados CA para clonar por HTTPS
+# Instalación de Nginx y Git
 RUN apt-get update && \
-    apt-get install -y --no-install-recommends nginx git ca-certificates && \
+    apt-get install -y nginx git && \
     apt-get clean && \
     rm -rf /var/lib/apt/lists/*
 
@@ -70,10 +69,10 @@ CMD ["nginx", "-g", "daemon off;"]
 
 ### 4.1. Construcción de la imagen
 
-Desde el directorio del proyecto, se construye la imagen con el nombre `nginx-2048`:
+Desde el directorio del proyecto, se construye la imagen con el nombre `2048`:
 
 ```bash
-docker build -t nginx-2048 .
+docker build -t 2048 .
 ```
 
 ### 4.2. Etiquetado para Docker Hub
@@ -81,8 +80,8 @@ docker build -t nginx-2048 .
 Para poder publicar la imagen en Docker Hub bajo el usuario `aelm819`, se añaden las etiquetas `1.0` y `latest`:
 
 ```bash
-docker tag nginx-2048 aelm819/nginx-2048:1.0
-docker tag nginx-2048 aelm819/nginx-2048:latest
+docker tag 2048 aelm819/2048:1.0
+docker tag 2048 aelm819/2048:latest
 ```
 
 ### 4.3. Comprobación de las imágenes generadas
@@ -91,13 +90,13 @@ docker tag nginx-2048 aelm819/nginx-2048:latest
 docker images
 ```
 
-Salida obtenida (filtrada para `nginx-2048`):
+Salida obtenida (filtrada para `2048`):
 
 ```text
-IMAGE                       ID             DISK USAGE   CONTENT SIZE
-aelm819/nginx-2048:1.0      6578efa04096   310MB        77.3MB
-aelm819/nginx-2048:latest   6578efa04096   310MB        77.3MB
-nginx-2048:latest           6578efa04096   310MB        77.3MB
+IMAGE                 ID             DISK USAGE   CONTENT SIZE
+2048:latest           f0e4774804c8   312MB        77.7MB
+aelm819/2048:1.0      f0e4774804c8   312MB        77.7MB
+aelm819/2048:latest   f0e4774804c8   312MB        77.7MB
 ```
 
 ---
@@ -113,19 +112,19 @@ docker login
 A continuación se publican ambas etiquetas en Docker Hub:
 
 ```bash
-docker push aelm819/nginx-2048:1.0
-docker push aelm819/nginx-2048:latest
+docker push aelm819/2048:1.0
+docker push aelm819/2048:latest
 ```
 
 Salida resumida de la publicación:
 
 ```text
-The push refers to repository [docker.io/aelm819/nginx-2048]
-1.0: digest: sha256:6578efa040962fc83bbe35f7f7ac76914e06dc271e775d9a96b8f33cdf802941 size: 856
-latest: digest: sha256:6578efa040962fc83bbe35f7f7ac76914e06dc271e775d9a96b8f33cdf802941 size: 856
+The push refers to repository [docker.io/aelm819/2048]
+1.0: digest: sha256:f0e4774804c8918619abccd497a79e140c8f2666ed5d65f43ea7e5daa0084a2c size: 856
+latest: digest: sha256:f0e4774804c8918619abccd497a79e140c8f2666ed5d65f43ea7e5daa0084a2c size: 856
 ```
 
-La imagen queda disponible públicamente en https://hub.docker.com/r/aelm819/nginx-2048.
+La imagen queda disponible públicamente en https://hub.docker.com/r/aelm819/2048.
 
 ---
 
@@ -144,7 +143,7 @@ on:
 
 env:
   REGISTRY: docker.io
-  IMAGE_NAME: nginx-2048
+  IMAGE_NAME: 2048
   IMAGE_TAG: latest
 
 jobs:
@@ -211,14 +210,14 @@ El despliegue se ha realizado en una instancia **Amazon EC2** con Ubuntu, con el
 
 Se ha creado el archivo `compose.yaml` cumpliendo los requisitos establecidos:
 
-- Utiliza directamente la imagen publicada en Docker Hub con etiqueta explícita (`aelm819/nginx-2048:1.0`), sin utilizar `build`.
+- Utiliza directamente la imagen publicada en Docker Hub con etiqueta explícita (`aelm819/2048:1.0`), sin utilizar `build`.
 - Mapea el puerto `80` del contenedor con el puerto `80` de la máquina virtual (`80:80`).
 - Define la política de reinicio `restart: always` para asegurar la disponibilidad ante detenciones inesperadas.
 
 ```yaml
 services:
   web:
-    image: aelm819/nginx-2048:1.0
+    image: aelm819/2048:1.0
     ports:
       - 80:80
     restart: always
@@ -246,8 +245,8 @@ docker compose ps
 Salida obtenida:
 
 ```text
-NAME                          IMAGE                    COMMAND                  SERVICE   CREATED         STATUS         PORTS
-practica-34-daw-26-27-web-1   aelm819/nginx-2048:1.0   "nginx -g 'daemon of…"   web       2 seconds ago   Up 2 seconds   0.0.0.0:80->80/tcp, [::]:80->80/tcp
+NAME                          IMAGE              COMMAND                  SERVICE   CREATED         STATUS         PORTS
+practica-34-daw-26-27-web-1   aelm819/2048:1.0   "nginx -g 'daemon of…"   web       3 seconds ago   Up 2 seconds   0.0.0.0:80->80/tcp, [::]:80->80/tcp
 ```
 
 ### 8.2. Comprobación del servicio HTTP
@@ -263,12 +262,12 @@ Respuesta recibida:
 ```http
 HTTP/1.1 200 OK
 Server: nginx/1.28.3 (Ubuntu)
-Date: Fri, 11 Dec 2026 12:38:10 GMT
+Date: Fri, 11 Dec 2026 12:47:01 GMT
 Content-Type: text/html
 Content-Length: 3988
-Last-Modified: Fri, 11 Dec 2026 12:37:17 GMT
+Last-Modified: Fri, 11 Dec 2026 12:46:23 GMT
 Connection: keep-alive
-ETag: "6b1bee7d-f94"
+ETag: "6b1bf09f-f94"
 Accept-Ranges: bytes
 ```
 
